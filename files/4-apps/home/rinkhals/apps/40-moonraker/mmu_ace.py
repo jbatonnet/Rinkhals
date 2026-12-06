@@ -112,6 +112,8 @@ class MmuMachineStatus:
     num_units: int
     unit_0: MmuUnitStatus
     unit_1: MmuUnitStatus
+    unit_2: MmuUnitStatus
+    unit_3: MmuUnitStatus
 
 @dataclass
 class MmuToolStatus:
@@ -1251,7 +1253,8 @@ class MmuAceController:
         )
 
     def get_machine_status(self):
-        # Create dummy unit_1 if only 1 unit exists (Fluidd can't handle null)
+        # Fill missing units with a dummy one (Fluidd can't handle null).
+        # Up to 4 ACE units (16 colors, e.g. Kobra S1 Max with 4 ACE 2 Pro).
         dummy_unit = MmuUnitStatus(
             name="",
             vendor="",
@@ -1272,10 +1275,17 @@ class MmuAceController:
             dryer_humidity=0
         )
 
+        def unit_or_dummy(index: int):
+            if len(self.ace.units) > index:
+                return self.get_unit_status(self.ace.units[index], index)
+            return dummy_unit
+
         return MmuMachineStatus(
             num_units = len(self.ace.units),
-            unit_0 = self.get_unit_status(self.ace.units[0], 0) if len(self.ace.units) >= 1 else dummy_unit,
-            unit_1 = self.get_unit_status(self.ace.units[1], 1) if len(self.ace.units) >= 2 else dummy_unit,
+            unit_0 = unit_or_dummy(0),
+            unit_1 = unit_or_dummy(1),
+            unit_2 = unit_or_dummy(2),
+            unit_3 = unit_or_dummy(3),
         )
 
     def get_unit_status(self, unit: MmuAceUnit, index: int):
